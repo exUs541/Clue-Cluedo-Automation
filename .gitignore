@@ -1,0 +1,7 @@
+# Build output
+bin/
+obj/
+
+# Local only: save data backups and downloaded files
+backup/
+download/
