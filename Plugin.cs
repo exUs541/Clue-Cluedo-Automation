@@ -7,7 +7,7 @@ using BepInEx.Unity.IL2CPP;
 
 namespace ClueTempoMod;
 
-[BepInPlugin("local.cluedo.tempo", "Cluedo Tempo", "0.3.1")]
+[BepInPlugin("local.cluedo.tempo", "Cluedo Tempo", "0.4.0")]
 public class Plugin : BasePlugin
 {
     internal static ManualLogSource Logger;

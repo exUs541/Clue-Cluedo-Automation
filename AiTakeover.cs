@@ -1,5 +1,8 @@
 using Cluedo;
+using Cluedo.AI;
 using Cluedo.Data;
+using Cluedo.DataStore;
+using Cluedo.Logic.Player;
 
 namespace ClueTempoMod;
 
@@ -9,6 +12,11 @@ internal enum AiState { NoMatch, Human, Ai }
 // inactive online players. Offline matches only: the caller checks OnlineGuard first.
 internal static class AiTakeover
 {
+    private const EAIStrategy Strategy = EAIStrategy.Example_Hard;
+    private const int SolutionCards = 3;
+
+    private static int _reportedCards = -1;
+
     // Reads the current state and keeps the game from taking the seat back.
     internal static AiState Refresh()
     {
@@ -56,13 +64,56 @@ internal static class AiTakeover
         return true;
     }
 
+    // The game's AI weighs risk and does not always accuse in time. Once all three cards
+    // are certain there is no risk left, so the accusation is ordered at the end of the
+    // turn, the same way the game orders it itself. Returns true when it does.
+    internal static bool AccuseIfSolved()
+    {
+        var context = MatchContext();
+        if (context == null) return false;
+
+        var player = SingleHuman(context, out _);
+        if (player == null || !player.AITakeover || player.AIClueSheet == null) return false;
+
+        var logic = context.GameLogic.GetPlayerLogic(player.PlayerId);
+        var turnEnd = logic?.GetState()?.TryCast<APickTurnEndOptionState>();
+        if (turnEnd == null || turnEnd.m_DoAccusation) return false;
+
+        // Only cards the game has deduced for certain, never the hidden solution itself.
+        var solution = player.AIClueSheet.Envelope.GetHas();
+        var known = solution.GetNumCards();
+        if (known != _reportedCards)
+        {
+            _reportedCards = known;
+            Plugin.Logger.LogInfo($"AI knows {known} of {SolutionCards} solution cards");
+        }
+        if (known != SolutionCards || !context.GameData.CardDeck.IsValidSuggestionSet(solution)) return false;
+
+        player.AIClueSheet.SetAccusationHypothesis(solution);
+        turnEnd.m_DeducedSolution = solution;
+        turnEnd.m_DoAccusation = true;
+        return true;
+    }
+
     // The flag is set directly. Registering the game's takeover action would also open
     // the "Are you still there?" popup, and closing that popup hands the seat back.
     private static void Switch(GameContext context, PlayerData player, bool enable)
     {
         TrackInactivity(context, !enable);
+        if (enable) UseStrongAi(context, player);
         player.ACTION_SetAITakeOver(enable);
         context.GameLogic.ReaffirmAllPlayerLogicTypes(context);
+    }
+
+    // Your seat gets the game's hard AI, so it draws more conclusions from what it has
+    // seen. Its notes are worked through again right away, also after a late takeover.
+    private static void UseStrongAi(GameContext context, PlayerData player)
+    {
+        if (player.AIClueSheet == null || AIStrategyManager.GetAIStrategy(Strategy) == null) return;
+
+        Plugin.Logger.LogInfo($"AI strategy: {player.AIStrat} -> {Strategy}");
+        player.ACTION_SetAIStrategy(Strategy);
+        AIClueSheet.Evaluate(context.GameData, player.AIClueSheet, Strategy);
     }
 
     // While the game tracks inactivity, any key press or click ends an AI takeover.

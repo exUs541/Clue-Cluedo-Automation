@@ -12,6 +12,9 @@ use at your own risk.
 - **F8** cycles the speed: 1x -> 3x -> 8x -> 1x. The game always starts at 1x.
 - **F9** switches AI takeover on or off. Needs a running match with exactly one human
   player. When the match is over, the seat returns to you automatically.
+- While the AI plays your seat it uses the game's hard strategy, and it accuses at the
+  end of a turn as soon as it has deduced all three solution cards. It never reads the
+  hidden solution.
 - The overlay in the top left corner shows both states.
 - Both are locked in network rooms and online matches.
 - Levels and keys: `BepInEx\config\local.cluedo.tempo.cfg` in the game folder.

@@ -21,12 +21,16 @@ public class ModController : MonoBehaviour
     private GUIStyle _style;
     private bool _overlayFailed;
     private bool _refreshFailed;
+    private bool _accuseFailed;
 
     private void Update()
     {
         var focused = GameHasFocus();
         if (Pressed(Plugin.SpeedKey, focused, ref _speedKeyWasDown)) CycleSpeed();
         if (Pressed(Plugin.AiKey, focused, ref _aiKeyWasDown)) ToggleAi();
+
+        // Every frame: at high speed the AI ends its turn within a fraction of a second.
+        if (_ai == AiState.Ai) AccuseIfSolved();
 
         // Unscaled time, so the overlay stays current while the game is paused.
         if (Time.unscaledTime < _nextRefresh) return;
@@ -158,14 +162,36 @@ public class ModController : MonoBehaviour
     }
 
     [HideFromIl2Cpp]
-    private void RefreshAiState()
+    private void AccuseIfSolved()
     {
+        if (OnlineGuard.BlockReason() != null) return;
         try
         {
-            if (OnlineGuard.BlockReason() == null && AiTakeover.ReturnSeatAfterMatch())
-            {
-                Notify("Match over, you play again");
-            }
+            if (AiTakeover.AccuseIfSolved()) Notify("Case solved, AI accuses");
+        }
+        catch (Exception error)
+        {
+            // Stop asking until the next refresh finds the AI active again.
+            _ai = AiState.NoMatch;
+            if (_accuseFailed) return;
+            _accuseFailed = true;
+            Plugin.Logger.LogWarning($"Could not order the accusation: {error}");
+        }
+    }
+
+    [HideFromIl2Cpp]
+    private void RefreshAiState()
+    {
+        // In online matches the mod leaves the game completely alone.
+        if (OnlineGuard.BlockReason() != null)
+        {
+            _ai = AiState.NoMatch;
+            return;
+        }
+
+        try
+        {
+            if (AiTakeover.ReturnSeatAfterMatch()) Notify("Match over, you play again");
             _ai = AiTakeover.Refresh();
         }
         catch (Exception error)
