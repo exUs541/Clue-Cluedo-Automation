@@ -21,16 +21,29 @@ public class ModController : MonoBehaviour
     private GUIStyle _style;
     private bool _overlayFailed;
     private bool _refreshFailed;
-    private bool _accuseFailed;
+    private bool _playFailed;
+    private bool _modeKeyWasDown;
+    private AiMode _mode = AiMode.Win;
+    private bool _autoKeyWasDown;
+    private bool _autoStarted;
+    private readonly FullAuto _auto = new();
 
     private void Update()
     {
         var focused = GameHasFocus();
         if (Pressed(Plugin.SpeedKey, focused, ref _speedKeyWasDown)) CycleSpeed();
         if (Pressed(Plugin.AiKey, focused, ref _aiKeyWasDown)) ToggleAi();
+        if (Pressed(Plugin.ModeKey, focused, ref _modeKeyWasDown)) ToggleMode();
+        if (Pressed(Plugin.AutoKey, focused, ref _autoKeyWasDown)) ToggleAuto();
+        if (Plugin.AutoAtStart && !_autoStarted && OnlineGuard.BlockReason() == null)
+        {
+            _autoStarted = true;
+            ToggleAuto();
+        }
 
-        // Every frame: at high speed the AI ends its turn within a fraction of a second.
-        if (_ai == AiState.Ai) AccuseIfSolved();
+        // Every frame: at high speed the AI decides within a fraction of a second.
+        if (_ai == AiState.Ai) PlayAiTurn();
+        if (_auto.Active) RunFullAuto();
 
         // Unscaled time, so the overlay stays current while the game is paused.
         if (Time.unscaledTime < _nextRefresh) return;
@@ -82,7 +95,7 @@ public class ModController : MonoBehaviour
         var y = 12f * scale;
         var lineHeight = 34f * scale;
         var width = (showNotice ? 520f : 320f) * scale;
-        var lines = showNotice ? 3 : 2;
+        var lines = showNotice ? 5 : 4;
 
         GUI.color = new Color(0f, 0f, 0f, 0.7f);
         GUI.DrawTexture(new Rect(x, y, width, lines * lineHeight + 8f * scale), Texture2D.whiteTexture);
@@ -106,9 +119,15 @@ public class ModController : MonoBehaviour
         var left = x + 10f * scale;
         DrawLine(left, y + 4f * scale, width, lineHeight, $"{speedText}   [{KeyName(Plugin.SpeedKey)}]", speedColor);
         DrawLine(left, y + 4f * scale + lineHeight, width, lineHeight, $"{aiText}   [{KeyName(Plugin.AiKey)}]", aiColor);
+        var modeText = _mode == AiMode.Win ? "MODE: WIN" : "MODE: TASKS";
+        var modeColor = _mode == AiMode.Win ? off : new Color(0.45f, 0.8f, 1f, 1f);
+        DrawLine(left, y + 4f * scale + 2f * lineHeight, width, lineHeight, $"{modeText}   [{KeyName(Plugin.ModeKey)}]", modeColor);
+        var autoText = _auto.Active ? "FULL AUTO ON" : "FULL AUTO OFF";
+        var autoColor = _auto.Active ? new Color(1f, 0.45f, 0.85f, 1f) : off;
+        DrawLine(left, y + 4f * scale + 3f * lineHeight, width, lineHeight, $"{autoText}   [{KeyName(Plugin.AutoKey)}]", autoColor);
         if (showNotice)
         {
-            DrawLine(left, y + 4f * scale + 2f * lineHeight, width, lineHeight, _notice, new Color(1f, 0.9f, 0.3f, 1f));
+            DrawLine(left, y + 4f * scale + 4f * lineHeight, width, lineHeight, _notice, new Color(1f, 0.9f, 0.3f, 1f));
         }
     }
 
@@ -162,20 +181,77 @@ public class ModController : MonoBehaviour
     }
 
     [HideFromIl2Cpp]
-    private void AccuseIfSolved()
+    private void ToggleMode()
+    {
+        _mode = _mode == AiMode.Win ? AiMode.Tasks : AiMode.Win;
+        Notify(_mode == AiMode.Win ? "Mode: win the match" : "Mode: work on tasks");
+    }
+
+    // Full auto works on tasks at the highest speed. F8 and F10 can still change both.
+    [HideFromIl2Cpp]
+    private void ToggleAuto()
+    {
+        if (_auto.Active)
+        {
+            _auto.Stop();
+            Notify("Full auto off");
+            return;
+        }
+
+        var blocked = OnlineGuard.BlockReason();
+        if (blocked != null)
+        {
+            Notify($"Full auto blocked: {blocked}");
+            return;
+        }
+
+        _mode = AiMode.Tasks;
+        SetLevel(Plugin.Speeds.Length - 1, "full auto");
+        _auto.Start();
+        Notify("Full auto on");
+    }
+
+    [HideFromIl2Cpp]
+    private void RunFullAuto()
+    {
+        var blocked = OnlineGuard.BlockReason();
+        if (blocked != null)
+        {
+            _auto.Stop();
+            Notify($"Full auto stopped: {blocked}");
+            return;
+        }
+
+        try
+        {
+            var message = _auto.Tick();
+            if (message != null) Notify(message);
+            else if (!_auto.Active) Notify("Full auto off: no open task left");
+        }
+        catch (Exception error)
+        {
+            _auto.Stop();
+            Plugin.Logger.LogError($"Full auto failed: {error}");
+            Notify("Full auto failed, see log");
+        }
+    }
+
+    [HideFromIl2Cpp]
+    private void PlayAiTurn()
     {
         if (OnlineGuard.BlockReason() != null) return;
         try
         {
-            if (AiTakeover.AccuseIfSolved()) Notify("Case solved, AI accuses");
+            var message = AiPlayer.Tick(_mode);
+            if (message != null) Notify(message);
         }
         catch (Exception error)
         {
-            // Stop asking until the next refresh finds the AI active again.
+            // The game's AI keeps playing on its own. Stop until the next refresh.
             _ai = AiState.NoMatch;
-            if (_accuseFailed) return;
-            _accuseFailed = true;
-            Plugin.Logger.LogWarning($"Could not order the accusation: {error}");
+            if (_playFailed) return;
+            _playFailed = true;
+            Plugin.Logger.LogWarning($"Could not steer the AI: {error}");
         }
     }
 

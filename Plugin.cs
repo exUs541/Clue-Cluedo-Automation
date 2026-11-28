@@ -7,13 +7,17 @@ using BepInEx.Unity.IL2CPP;
 
 namespace ClueTempoMod;
 
-[BepInPlugin("local.cluedo.tempo", "Cluedo Tempo", "0.4.0")]
+[BepInPlugin("local.cluedo.tempo", "Cluedo Tempo", "0.6.0")]
 public class Plugin : BasePlugin
 {
     internal static ManualLogSource Logger;
     internal static float[] Speeds = { 1f };
     internal static int SpeedKey;
     internal static int AiKey;
+    internal static int ModeKey;
+    internal static int ExtraTurns;
+    internal static int AutoKey;
+    internal static bool AutoAtStart;
 
     public override void Load()
     {
@@ -25,6 +29,14 @@ public class Plugin : BasePlugin
             "Windows virtual key code that cycles the speed. 119 (0x77) = F8.").Value;
         AiKey = Config.Bind("AI", "Key", 0x78,
             "Windows virtual key code that lets the game's AI play for you. 120 (0x78) = F9.").Value;
+        ModeKey = Config.Bind("AI", "ModeKey", 0x79,
+            "Windows virtual key code that switches between win and task mode. 121 (0x79) = F10.").Value;
+        ExtraTurns = Config.Bind("AI", "ExtraTurns", 5,
+            "Task mode: how many of your turns the AI plays on after solving the case.").Value;
+        AutoKey = Config.Bind("FullAuto", "Key", 0x76,
+            "Windows virtual key code that starts and stops full auto. 118 (0x76) = F7.").Value;
+        AutoAtStart = Config.Bind("FullAuto", "StartWithGame", false,
+            "Start full auto as soon as the game runs.").Value;
 
         Speeds = ParseSpeeds(speedText);
         AddComponent<ModController>();

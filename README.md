@@ -12,11 +12,23 @@ use at your own risk.
 - **F8** cycles the speed: 1x -> 3x -> 8x -> 1x. The game always starts at 1x.
 - **F9** switches AI takeover on or off. Needs a running match with exactly one human
   player. When the match is over, the seat returns to you automatically.
-- While the AI plays your seat it uses the game's hard strategy, and it accuses at the
-  end of a turn as soon as it has deduced all three solution cards. It never reads the
+- While the AI plays your seat it uses the game's hard strategy. It never reads the
   hidden solution.
-- The overlay in the top left corner shows both states.
-- Both are locked in network rooms and online matches.
+- **F10** switches the AI mode. The game always starts in win mode.
+  - **Win:** accuses at the end of a turn as soon as all three solution cards are deduced.
+  - **Tasks:** moves and suggests towards open case file tasks, and after solving the case
+    plays on for a few turns (`ExtraTurns`, default 5) before it accuses.
+- Task mode handles these task types: suggest your own cards, all cards of a kind, the
+  same card, or different suspects in one room; enter a number of rooms; and make
+  suggestions as a suspect. Winning tasks are not steered.
+- **F7** starts and stops full auto, also in the menus. It sets task mode and the highest
+  speed, picks location and suspect from the open tasks, uses Clue Cards (or Ultimate
+  Detective if a task is about key questions), plays the match, closes the result screens
+  and starts the next one. It resumes a saved match instead of discarding it, dismisses
+  store offers without buying, collects granted rewards, and stops on a screen it does
+  not know. Set `StartWithGame` in the config to start it with the game.
+- The overlay in the top left corner shows speed, AI, mode and full auto.
+- Speed and AI are locked in network rooms and online matches.
 - Levels and keys: `BepInEx\config\local.cluedo.tempo.cfg` in the game folder.
 
 ## Crash fix

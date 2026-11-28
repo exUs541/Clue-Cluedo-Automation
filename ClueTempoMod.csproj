@@ -29,10 +29,14 @@
     <!-- Overlay. -->
     <Reference Include="$(GameDir)\BepInEx\interop\UnityEngine.IMGUIModule.dll" Private="false" />
     <Reference Include="$(GameDir)\BepInEx\interop\UnityEngine.TextRenderingModule.dll" Private="false" />
+    <!-- Menu buttons, for full auto. -->
+    <Reference Include="$(GameDir)\BepInEx\interop\UnityEngine.UI.dll" Private="false" />
     <!-- Online guard and AI takeover. -->
     <Reference Include="$(GameDir)\BepInEx\interop\Cluedo.dll" Private="false" />
     <Reference Include="$(GameDir)\BepInEx\interop\Cluedo.Network.dll" Private="false" />
     <Reference Include="$(GameDir)\BepInEx\interop\MGS.Network.dll" Private="false" />
+    <!-- Case file tasks and cards. -->
+    <Reference Include="$(GameDir)\BepInEx\interop\MGS.DataStore.dll" Private="false" />
     <Reference Include="$(GameDir)\BepInEx\interop\PhotonUnityNetworking.dll" Private="false" />
   </ItemGroup>
 

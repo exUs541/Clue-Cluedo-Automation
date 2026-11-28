@@ -2,7 +2,6 @@ using Cluedo;
 using Cluedo.AI;
 using Cluedo.Data;
 using Cluedo.DataStore;
-using Cluedo.Logic.Player;
 
 namespace ClueTempoMod;
 
@@ -13,9 +12,6 @@ internal enum AiState { NoMatch, Human, Ai }
 internal static class AiTakeover
 {
     private const EAIStrategy Strategy = EAIStrategy.Example_Hard;
-    private const int SolutionCards = 3;
-
-    private static int _reportedCards = -1;
 
     // Reads the current state and keeps the game from taking the seat back.
     internal static AiState Refresh()
@@ -64,35 +60,12 @@ internal static class AiTakeover
         return true;
     }
 
-    // The game's AI weighs risk and does not always accuse in time. Once all three cards
-    // are certain there is no risk left, so the accusation is ordered at the end of the
-    // turn, the same way the game orders it itself. Returns true when it does.
-    internal static bool AccuseIfSolved()
+    // The running match and your seat in it, while the AI plays that seat.
+    internal static bool TryGetAiSeat(out GameContext context, out PlayerData player)
     {
-        var context = MatchContext();
-        if (context == null) return false;
-
-        var player = SingleHuman(context, out _);
-        if (player == null || !player.AITakeover || player.AIClueSheet == null) return false;
-
-        var logic = context.GameLogic.GetPlayerLogic(player.PlayerId);
-        var turnEnd = logic?.GetState()?.TryCast<APickTurnEndOptionState>();
-        if (turnEnd == null || turnEnd.m_DoAccusation) return false;
-
-        // Only cards the game has deduced for certain, never the hidden solution itself.
-        var solution = player.AIClueSheet.Envelope.GetHas();
-        var known = solution.GetNumCards();
-        if (known != _reportedCards)
-        {
-            _reportedCards = known;
-            Plugin.Logger.LogInfo($"AI knows {known} of {SolutionCards} solution cards");
-        }
-        if (known != SolutionCards || !context.GameData.CardDeck.IsValidSuggestionSet(solution)) return false;
-
-        player.AIClueSheet.SetAccusationHypothesis(solution);
-        turnEnd.m_DeducedSolution = solution;
-        turnEnd.m_DoAccusation = true;
-        return true;
+        context = MatchContext();
+        player = context == null ? null : SingleHuman(context, out _);
+        return player != null && player.AITakeover;
     }
 
     // The flag is set directly. Registering the game's takeover action would also open
@@ -137,6 +110,8 @@ internal static class AiTakeover
         var context = AppController.s_Instance?.m_GameController?.m_GameContext;
         return context?.GameData == null || context.GameLogic == null ? null : context;
     }
+
+    internal static PlayerData OnlyHuman(GameContext context) => SingleHuman(context, out _);
 
     // With several human players the mod would play for someone else, so it returns null.
     private static PlayerData SingleHuman(GameContext context, out int humans)
