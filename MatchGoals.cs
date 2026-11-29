@@ -23,6 +23,9 @@ internal sealed class MatchGoals
 
     internal string GameId { get; private set; }
 
+    // True if winning this match completes a task. Winning then comes before everything else.
+    internal bool MustWin { get; private set; }
+
     // True if a task asks for particular cards in a suggestion.
     internal bool WantsCards =>
         _ownCards.Count > 0 || _sameCard.Count > 0 || _allCards.Count > 0 || _suspectsInOneRoom > 0;
@@ -67,6 +70,7 @@ internal sealed class MatchGoals
     internal string Summary()
     {
         var parts = new List<string>();
+        if (MustWin) parts.Add("win this match");
         foreach (var category in _ownCards) parts.Add($"own {category}");
         foreach (var goal in _sameCard) parts.Add($"same {goal.Key} {goal.Value}x");
         foreach (var category in _allCards) parts.Add($"all {category}s");
@@ -176,6 +180,9 @@ internal sealed class MatchGoals
                 break;
             case "MakeSuggestionsAsSuspect":
                 if (entry.ExtraData == player.SuspectId) _suggestOften = true;
+                break;
+            case "WinGamesAsSuspect":
+                if (entry.ExtraData == player.SuspectId) MustWin = true;
                 break;
             default:
                 return task.Page == ECaseFilePage.Suspects;

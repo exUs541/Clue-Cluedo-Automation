@@ -24,6 +24,7 @@ internal static class TaskPicker
         var themes = U.GetOwnedThemeIds();
         var suspects = new Dictionary<string, int>();
         var keySuspects = new HashSet<string>();
+        var open = new SortedSet<string>(StringComparer.Ordinal);
         string theme = null;
         var themeTasks = 0;
         var themeNeedsKey = false;
@@ -45,11 +46,12 @@ internal static class TaskPicker
                     needsKey |= NeedsKeyMode(task, app.DataStore.GetThemeById(id), null);
                     continue;
                 }
-                // Playing one match completes "play as" tasks, so they come first.
-                var weight = task.Method == "PlayGamesAsSuspect" ? 2
-                    : task.Method == "MakeSuggestionsAsSuspect" ? 1 : 0;
-                if (weight == 0 || entry.ExtraData == null) continue;
-                suspects[entry.ExtraData] = weight;
+                if (entry.ExtraData == null) continue;
+                open.Add($"{entry.ExtraData} {task.Method}");
+                var weight = SuspectWeight(task.Method);
+                if (weight == 0) continue;
+                if (!suspects.TryGetValue(entry.ExtraData, out var known) || weight > known)
+                    suspects[entry.ExtraData] = weight;
                 if (NeedsKeyMode(task, null, app.DataStore.GetSuspectById(entry.ExtraData)))
                     keySuspects.Add(entry.ExtraData);
             }
@@ -74,6 +76,8 @@ internal static class TaskPicker
             suspectTheme = candidate.ThemeId;
         }
 
+        Plugin.Logger.LogInfo($"Open suspect tasks: {(open.Count == 0 ? "none" : string.Join(", ", open))}");
+
         if (theme == null && suspectTheme != null && U.IsThemeOwned(suspectTheme)) theme = suspectTheme;
         if (theme == null) return null;
 
@@ -86,6 +90,16 @@ internal static class TaskPicker
             Mode = key ? EVisualGameMode.Variant : EVisualGameMode.ClueCards
         };
     }
+
+    // Each suspect has three tasks in a row: play as, suggest as, win as. The surer one
+    // match is to move a task on, the sooner that suspect is picked.
+    private static int SuspectWeight(string method) => method switch
+    {
+        "PlayGamesAsSuspect" => 3,
+        "MakeSuggestionsAsSuspect" => 2,
+        "WinGamesAsSuspect" => 1,
+        _ => 0
+    };
 
     private static bool NeedsKeyMode(CaseFileTask task, Theme theme, Suspect suspect)
     {

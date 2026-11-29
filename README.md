@@ -20,11 +20,15 @@ use at your own risk.
     plays on for a few turns (`ExtraTurns`, default 5) before it accuses.
 - Task mode handles these task types: suggest your own cards, all cards of a kind, the
   same card, or different suspects in one room; enter a number of rooms; and make
-  suggestions as a suspect. Winning tasks are not steered.
+  suggestions as a suspect.
+- While your suspect still has to win a match, task mode plays that match to win: it does
+  not steer, never guesses and accuses as soon as the case is solved. A win is not
+  guaranteed. Other winning tasks are not steered.
 - **F7** starts and stops full auto, also in the menus. It sets task mode and the highest
-  speed, picks location and suspect from the open tasks, uses Clue Cards (or Ultimate
-  Detective if a task is about key questions), plays the match, closes the result screens
-  and starts the next one. It resumes a saved match instead of discarding it, dismisses
+  speed, picks location and suspect from the open tasks (suspects first for "play as", then
+  "make suggestions as", then "win as"; it stays with a suspect until that task is done),
+  uses Clue Cards (or Ultimate Detective if a task is about key questions), plays the match,
+  closes the result screens and starts the next one. It resumes a saved match instead of discarding it, dismisses
   store offers without buying, collects granted rewards, and stops on a screen it does
   not know. Set `StartWithGame` in the config to start it with the game.
 - The overlay in the top left corner shows speed, AI, mode and full auto.

@@ -9,7 +9,7 @@ internal enum AiMode { Win, Tasks }
 
 // Takes some decisions from the game's AI, just before the AI would take them itself.
 // Win mode only orders the accusation. Task mode also picks rooms and suggestions and
-// plays on for a few turns before it accuses.
+// plays on for a few turns before it accuses, unless a task needs this match won.
 internal static class AiPlayer
 {
     private const int SolutionCards = 3;
@@ -19,6 +19,7 @@ internal static class AiPlayer
     private static bool _suggested;
     private static bool _inTurnEnd;
     private static bool _announced;
+    private static bool _guessReported;
     private static int _turnsSinceSolved;
     private static int _reportedCards = -1;
     private static string _lastStep;
@@ -50,7 +51,8 @@ internal static class AiPlayer
         Trace(state, player, moving, suggesting != null);
 
         if (turnEnd != null) return EndTurn(mode, context, player, goals, turnEnd, newTurnEnd);
-        if (mode != AiMode.Tasks) return null;
+        // A match that has to be won is left to the game's AI: no detours for other tasks.
+        if (mode != AiMode.Tasks || goals.MustWin) return null;
 
         // No next step queued means the AI has not acted in this one yet.
         var undecided = player.NextState == EPlayerState.Idle;
@@ -149,7 +151,19 @@ internal static class AiPlayer
         }
         var solved = known == SolutionCards && context.GameData.CardDeck.IsValidSuggestionSet(solution);
 
-        if (mode == AiMode.Tasks && goals.Pending(context))
+        if (firstFrame) _guessReported = false;
+        var mustWin = mode == AiMode.Tasks && goals.MustWin;
+        // A wrong accusation loses for certain, so a match that has to be won is never guessed.
+        if (mustWin && !solved)
+        {
+            var guessing = turnEnd.m_DoAccusation;
+            turnEnd.m_DoAccusation = false;
+            if (!guessing || _guessReported) return null;
+            _guessReported = true;
+            return "Guess held back, this match has to be won";
+        }
+
+        if (mode == AiMode.Tasks && !mustWin && goals.Pending(context))
         {
             if (solved && firstFrame) _turnsSinceSolved++;
             if (!solved || _turnsSinceSolved <= Plugin.ExtraTurns)
