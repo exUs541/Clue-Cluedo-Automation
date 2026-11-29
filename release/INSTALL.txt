@@ -1,0 +1,33 @@
+Cluedo Tempo Mod {VERSION}
+Speed control and AI takeover for offline matches of Clue/Cluedo on Steam (Windows).
+
+INSTALL
+1. Extract the whole zip.
+2. Close the game.
+3. Double-click Install.cmd and confirm with y.
+   Windows may warn about files from the internet: "More info", then "Run anyway".
+4. Start the game through Steam. The first start takes a few minutes and needs internet.
+   The extra console window next to the game belongs to BepInEx, the mod loader.
+
+KEYS
+F7   full auto on/off: plays match after match for your case file tasks
+F8   speed 1x / 3x / 8x
+F9   the game's AI plays your turns on/off
+F10  AI mode: win the match or work on tasks
+
+UNINSTALL
+Close the game and double-click Uninstall.cmd.
+
+PLEASE NOTE
+- Offline matches against computer players only. The mod locks itself in online matches.
+- The AI and full auto change your real progress. Back up your save data first:
+  %USERPROFILE%\AppData\LocalLow\Marmalade Game Studio\Cluedo
+- Not affiliated with Marmalade Game Studio or Hasbro. The terms of use of the game may
+  forbid mods like this one. Use it at your own risk, up to losing access to your account.
+- Tested with Steam build 25483798 (Unity 6000.3.17). A game update can break the mod.
+
+LICENSE
+Copyright exUs541. PolyForm Noncommercial License 1.0.0, see LICENSE.txt: free to use,
+change and share with credit; making money with it only by agreement with exUs541.
+
+Source code and updates: https://github.com/exUs541/Clue-Cluedo-Automation
